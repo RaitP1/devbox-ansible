@@ -42,3 +42,36 @@
     - settings.json
     - statusline-command.sh
     - block-no-verify.sh
+
+- name: Export MCP API keys from Proton Pass
+  when: devbox_item_ids is defined
+  block:
+    - name: Read MCP API keys
+      ansible.builtin.command:
+        argv: [pass-cli, item, view, --vault-name, devbox, --item-id, "{{ devbox_item_ids[item] }}", --field, Secret]
+      loop: "{{ aiglobal_secret_env }}"
+      register: secret_env
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Create aiglobal config directory
+      ansible.builtin.file:
+        path: "{{ aiglobal_secret_env_file | dirname }}"
+        state: directory
+        mode: "0700"
+
+    - name: Write MCP API keys
+      ansible.builtin.copy:
+        dest: "{{ aiglobal_secret_env_file }}"
+        mode: "0600"
+        content: |
+          {% for result in secret_env.results %}
+          export {{ result.item }}={{ result.stdout | trim | quote }}
+          {% endfor %}
+      no_log: true
+
+    - name: Load MCP API keys in bash
+      ansible.builtin.lineinfile:
+        path: ~/.bashrc
+        line: "[ -f {{ aiglobal_secret_env_file }} ] && . {{ aiglobal_secret_env_file }}"
