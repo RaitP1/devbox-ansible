@@ -10,3 +10,4 @@
     - { role: gh, tags: gh }
     - { role: aiglobal, tags: aiglobal, become: false }
     - { role: tailscale, tags: tailscale }
+    - { role: t3, tags: t3, become: false }

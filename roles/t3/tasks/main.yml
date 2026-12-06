@@ -1,0 +1,27 @@
+- name: Install T3 Code CLI
+  ansible.builtin.shell: curl -fsSL https://t3.codes/install.sh | sh
+  args:
+    creates: "{{ t3_bin }}"
+
+- name: Keep user services alive after logout
+  become: true
+  ansible.builtin.command:
+    argv: [loginctl, enable-linger, "{{ devbox_user }}"]
+    creates: "/var/lib/systemd/linger/{{ devbox_user }}"
+
+- name: Check T3 Code service
+  ansible.builtin.command: systemctl --user is-active t3code.service
+  register: t3_service
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Start T3 Code service with LAN and tailnet access
+  when: t3_service.rc != 0
+  ansible.builtin.command:
+    argv: ["{{ t3_bin }}", up, --lan, --no-connect, --yes]
+
+- name: Put the t3 command on PATH in bash
+  ansible.builtin.lineinfile:
+    path: ~/.bashrc
+    line: 'export PATH="$PATH:$HOME/.local/bin"'

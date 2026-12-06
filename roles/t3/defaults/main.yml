@@ -1,0 +1,1 @@
+t3_bin: "{{ lookup('env', 'HOME') }}/.local/bin/t3"

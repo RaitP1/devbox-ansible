@@ -42,3 +42,9 @@ Only needed if the `devbox` vault doesn't exist. Paste each block separately.
    pass-cli logout; unset PAT
    ```
 5. Follow "New machine" above
+
+## Connect from the Mac
+
+1. Install Tailscale on the Mac and log in to the same tailnet.
+2. In the Tailscale admin console, disable key expiry for the devbox.
+3. On the devbox, run `t3 pair` and open the link in the T3 Code desktop app.
