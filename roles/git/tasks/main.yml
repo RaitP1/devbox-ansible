@@ -1,0 +1,14 @@
+- name: Fetch GitHub profile
+  ansible.builtin.uri:
+    url: "https://api.github.com/users/{{ github_user }}"
+  check_mode: false
+  register: github_profile
+
+- name: Configure git identity
+  community.general.git_config:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    scope: global
+  loop:
+    - { key: user.name, value: "{{ github_profile.json.name or github_profile.json.login }}" }
+    - { key: user.email, value: "{{ github_profile.json.id }}+{{ github_profile.json.login }}@users.noreply.github.com" }

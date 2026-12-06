@@ -1,0 +1,34 @@
+- name: Create SSH directory
+  ansible.builtin.file:
+    path: ~/.ssh
+    state: directory
+    mode: "0700"
+
+- name: Read devbox SSH key
+  when: devbox_item_ids is defined
+  ansible.builtin.command:
+    argv: [pass-cli, item, view, --vault-name, devbox, --item-id, "{{ devbox_item_ids['devbox ssh key'] }}", --field, private_key]
+  register: ssh_private_key
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Install devbox SSH key
+  when: devbox_item_ids is defined
+  ansible.builtin.copy:
+    content: "{{ ssh_private_key.stdout }}\n"
+    dest: ~/.ssh/id_ed25519
+    mode: "0600"
+  no_log: true
+
+- name: Fetch GitHub SSH host keys
+  ansible.builtin.uri:
+    url: https://api.github.com/meta
+  check_mode: false
+  register: github_meta
+
+- name: Trust GitHub SSH host keys
+  ansible.builtin.known_hosts:
+    name: github.com
+    key: "github.com {{ item }}"
+  loop: "{{ github_meta.json.ssh_keys }}"

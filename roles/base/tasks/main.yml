@@ -1,0 +1,21 @@
+- name: Upgrade all packages
+  ansible.builtin.apt:
+    upgrade: full
+    update_cache: true
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name:
+      - git
+      - make
+      - ansible
+      - curl
+      - unattended-upgrades
+      - python3-debian
+    state: present
+
+- name: Authorize GitHub SSH keys for login
+  become: false
+  ansible.posix.authorized_key:
+    user: "{{ devbox_user }}"
+    key: "https://github.com/{{ github_user }}.keys"

@@ -1,19 +1,16 @@
-PLAYBOOK ?= playbook.yml
-BECOME ?= --ask-become-pass
 ARGS ?=
-LOG ?= run.log
 
-ANSIBLE_PLAYBOOK = ANSIBLE_LOG_PATH=$(LOG) ansible-playbook $(BECOME) $(PLAYBOOK) $(ARGS)
+ANSIBLE_PLAYBOOK = ANSIBLE_LOG_PATH=run.log ansible-playbook --ask-become-pass playbook.yml $(ARGS)
 
-.PHONY: run dry-run syntax
+.PHONY: deps run dry-run
+
+deps:
+	ansible-galaxy collection install -r collections/requirements.yml
 
 run:
-	@echo "make $@ $(ARGS)" > $(LOG)
+	@echo "make $@ $(ARGS)" > run.log
 	$(ANSIBLE_PLAYBOOK)
 
 dry-run:
-	@echo "make $@ $(ARGS)" > $(LOG)
+	@echo "make $@ $(ARGS)" > run.log
 	$(ANSIBLE_PLAYBOOK) --check --diff
-
-syntax:
-	ansible-playbook --syntax-check $(PLAYBOOK)

@@ -1,0 +1,57 @@
+- name: Download GitHub CLI signing key
+  ansible.builtin.get_url:
+    url: https://cli.github.com/packages/githubcli-archive-keyring.gpg
+    dest: /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    mode: "0644"
+
+- name: Add GitHub CLI apt repository
+  ansible.builtin.deb822_repository:
+    name: github-cli
+    types: deb
+    uris: https://cli.github.com/packages
+    suites: stable
+    components: main
+    signed_by: /etc/apt/keyrings/githubcli-archive-keyring.gpg
+
+- name: Install GitHub CLI
+  ansible.builtin.apt:
+    name: gh
+    state: latest
+    update_cache: true
+
+- name: Log in gh with token from Proton Pass
+  become: false
+  when: devbox_item_ids is defined
+  block:
+    - name: Create gh config directory
+      ansible.builtin.file:
+        path: ~/.config/gh
+        state: directory
+        mode: "0700"
+
+    - name: Read GitHub token
+      ansible.builtin.command:
+        argv: [pass-cli, item, view, --vault-name, devbox, --item-id, "{{ devbox_item_ids['github token'] }}", --field, password]
+      register: github_token
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Write gh login
+      ansible.builtin.copy:
+        dest: ~/.config/gh/hosts.yml
+        mode: "0600"
+        content: |
+          github.com:
+              git_protocol: ssh
+              users:
+                  {{ github_user }}:
+                      oauth_token: {{ github_token.stdout | trim }}
+              oauth_token: {{ github_token.stdout | trim }}
+              user: {{ github_user }}
+      no_log: true
+
+    - name: Verify gh login
+      ansible.builtin.command: gh auth status
+      changed_when: false
+      check_mode: false

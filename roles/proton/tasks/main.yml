@@ -1,0 +1,58 @@
+- name: Fetch Proton Pass CLI release manifest
+  ansible.builtin.uri:
+    url: https://proton.me/download/pass-cli/versions.json
+    return_content: true
+  check_mode: false
+  register: pass_cli_manifest
+
+- name: Install Proton Pass CLI
+  become: true
+  vars:
+    release: "{{ pass_cli_manifest.json.passCliVersions.urls.linux[ansible_architecture] }}"
+  ansible.builtin.get_url:
+    url: "{{ release.url }}"
+    checksum: "sha256:{{ release.hash }}"
+    dest: /usr/local/bin/pass-cli
+    mode: "0755"
+
+- name: Check Proton Pass session
+  become: false
+  ansible.builtin.command: pass-cli info
+  register: pass_session
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Log in to Proton Pass
+  become: false
+  when: pass_session.rc != 0 and not ansible_check_mode
+  block:
+    - name: Ask for Proton Pass access token
+      ansible.builtin.pause:
+        prompt: Proton Pass access token
+        echo: false
+      register: pass_token
+
+    - name: Log in with access token
+      ansible.builtin.command: pass-cli login --pat "{{ pass_token.user_input | regex_search('pst_[A-Za-z0-9_:+/=.-]+') | default('', true) }}"
+      register: pass_login
+      failed_when: false
+      no_log: true
+
+    - name: Fail if Proton Pass login failed
+      when: pass_login.rc != 0
+      ansible.builtin.fail:
+        msg: "pass-cli login failed: {{ pass_login.stderr | default(pass_login.stdout) }}"
+
+- name: List devbox vault items
+  become: false
+  when: pass_session.rc == 0 or not ansible_check_mode
+  ansible.builtin.command: pass-cli item list --vault-name devbox --output json
+  register: devbox_items
+  changed_when: false
+  check_mode: false
+
+- name: Find active devbox vault items by title
+  when: devbox_items is not skipped
+  ansible.builtin.set_fact:
+    devbox_item_ids: "{{ (devbox_items.stdout | from_json)['items'] | selectattr('state', 'equalto', 'Active') | items2dict(key_name='title', value_name='id') }}"

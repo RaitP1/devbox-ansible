@@ -13,4 +13,5 @@ if [ ! -d "$DEST/.git" ]; then
 fi
 
 cd "$DEST"
+make deps
 make run </dev/tty
