@@ -1,8 +1,6 @@
 - name: Set up devbox
   hosts: localhost
   become: true
-  vars:
-    devbox_user: "{{ lookup('env', 'USER') }}"
   roles:
     - { role: base, tags: base }
     - { role: git, tags: git, become: false }
