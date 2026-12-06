@@ -1,0 +1,49 @@
+- name: Set up devbox
+  hosts: localhost
+  become: true
+  tasks:
+    - name: Install base packages
+      ansible.builtin.apt:
+        name:
+          - git
+          - build-essential
+          - curl
+          - vim
+          - tmux
+          - htop
+          - unattended-upgrades
+          - python3-debian
+        state: present
+        update_cache: true
+
+    - name: Add Claude Code apt repository
+      ansible.builtin.deb822_repository:
+        name: claude-code
+        types: deb
+        uris: https://downloads.claude.ai/claude-code/apt/stable
+        suites: stable
+        components: main
+        signed_by: https://downloads.claude.ai/keys/claude-code.asc
+
+    - name: Install Claude Code
+      ansible.builtin.apt:
+        name: claude-code
+        state: latest
+        update_cache: true
+
+    - name: Ensure git identity is set
+      ansible.builtin.assert:
+        that:
+          - git_user_name | length > 0
+          - git_user_email | length > 0
+        fail_msg: Set git_user_name and git_user_email in group_vars/all.yml
+
+    - name: Configure git identity
+      become: false
+      community.general.git_config:
+        name: "{{ item.key }}"
+        value: "{{ item.value }}"
+        scope: global
+      loop:
+        - { key: user.name, value: "{{ git_user_name }}" }
+        - { key: user.email, value: "{{ git_user_email }}" }
