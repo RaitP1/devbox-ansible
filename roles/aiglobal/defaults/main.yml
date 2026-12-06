@@ -1,0 +1,3 @@
+aiglobal_dir: "{{ lookup('env', 'HOME') }}/.aiglobal"
+aiglobal_profile: devbox
+rulesync_version: 43.12.0

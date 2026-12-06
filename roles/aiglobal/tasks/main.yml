@@ -1,0 +1,44 @@
+- name: Install rulesync {{ rulesync_version }}
+  become: true
+  vars:
+    arch: "{{ {'x86_64': 'x64', 'aarch64': 'arm64'}[ansible_architecture] }}"
+    base_url: "https://github.com/dyoshikawa/rulesync/releases/download/v{{ rulesync_version }}"
+  ansible.builtin.get_url:
+    url: "{{ base_url }}/rulesync-linux-{{ arch }}"
+    checksum: "sha256:{{ base_url }}/SHA256SUMS"
+    dest: /usr/local/bin/rulesync
+    mode: "0755"
+  register: rulesync_install
+
+- name: Clone .aiglobal
+  ansible.builtin.git:
+    repo: "git@github.com:{{ github_user }}/.aiglobal.git"
+    dest: "{{ aiglobal_dir }}"
+    update: false
+  register: aiglobal_clone
+
+- name: Generate agent config from the {{ aiglobal_profile }} profile
+  when: not (ansible_check_mode and (rulesync_install is changed or aiglobal_clone is changed))
+  ansible.builtin.command:
+    argv: "{{ ['rulesync', 'generate', '--global', '--input-root', 'profiles/' ~ aiglobal_profile] + (['--dry-run'] if ansible_check_mode else []) }}"
+    chdir: "{{ aiglobal_dir }}"
+  register: rulesync_generate
+  changed_when: "'All files are up to date' not in rulesync_generate.stdout"
+  check_mode: false
+
+- name: Create Claude config directory
+  ansible.builtin.file:
+    path: ~/.claude
+    state: directory
+    mode: "0755"
+
+- name: Link hand-written Claude files
+  ansible.builtin.file:
+    src: "{{ aiglobal_dir }}/home/{{ item }}"
+    dest: "~/.claude/{{ item }}"
+    state: link
+    force: true
+  loop:
+    - settings.json
+    - statusline-command.sh
+    - block-no-verify.sh
