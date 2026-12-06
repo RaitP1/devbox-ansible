@@ -1,0 +1,49 @@
+- name: Download Tailscale signing key
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/debian/{{ ansible_distribution_release }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+
+- name: Add Tailscale apt repository
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    types: deb
+    uris: https://pkgs.tailscale.com/stable/debian
+    suites: "{{ ansible_distribution_release }}"
+    components: main
+    signed_by: /usr/share/keyrings/tailscale-archive-keyring.gpg
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: latest
+    update_cache: true
+
+- name: Check Tailscale login
+  ansible.builtin.command: tailscale status
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Join the tailnet with auth key from Proton Pass
+  when: tailscale_status.rc != 0 and devbox_item_ids is defined
+  block:
+    - name: Read Tailscale auth key
+      ansible.builtin.command:
+        argv: [pass-cli, item, view, --vault-name, devbox, --item-id, "{{ devbox_item_ids['tailscale auth key'] }}", --field, password]
+      become: false
+      register: tailscale_auth_key
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Join the tailnet
+      ansible.builtin.command:
+        argv: [tailscale, up, "--auth-key={{ tailscale_auth_key.stdout | trim }}"]
+      no_log: true
+
+- name: Let {{ devbox_user }} manage Tailscale without sudo
+  ansible.builtin.command:
+    argv: [tailscale, set, "--operator={{ devbox_user }}"]
+  changed_when: false

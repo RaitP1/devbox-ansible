@@ -9,3 +9,4 @@
     - { role: ssh, tags: ssh, become: false }
     - { role: gh, tags: gh }
     - { role: aiglobal, tags: aiglobal, become: false }
+    - { role: tailscale, tags: tailscale }

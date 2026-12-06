@@ -30,11 +30,15 @@ Only needed if the `devbox` vault doesn't exist. Paste each block separately.
    ```
    printf 'Create a GitHub token: https://github.com/settings/tokens/new?description=devbox&scopes=repo,read:org\n' && read -rsp "Paste the token here and press Enter (input is hidden): " T && echo && if [ -n "$T" ]; then pass-cli item create login --vault-name devbox --title "github token" --password "$T"; else echo "Nothing pasted, nothing saved"; fi; unset T
    ```
-3. Create the access token (saved automatically to your Personal vault as "devbox access token")
+3. Save a Tailscale auth key (reusable, so every rebuild can join)
+   ```
+   printf 'Create a reusable auth key: https://login.tailscale.com/admin/settings/keys\n' && read -rsp "Paste the key here and press Enter (input is hidden): " T && echo && if [ -n "$T" ]; then pass-cli item create login --vault-name devbox --title "tailscale auth key" --password "$T"; else echo "Nothing pasted, nothing saved"; fi; unset T
+   ```
+4. Create the access token (saved automatically to your Personal vault as "devbox access token")
    ```
    PAT=$(pass-cli personal-access-token create --name devbox --expiration 1y --output json | grep -o 'pst_[^"]*') && \
    pass-cli personal-access-token access grant --personal-access-token-name devbox --vault-name devbox && \
    pass-cli item create login --vault-name Personal --title "devbox access token" --password "$PAT" && \
    pass-cli logout; unset PAT
    ```
-4. Follow "New machine" above
+5. Follow "New machine" above
