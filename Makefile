@@ -4,16 +4,13 @@ ARGS ?=
 
 ANSIBLE_PLAYBOOK = ansible-playbook $(BECOME) $(PLAYBOOK) $(ARGS)
 
-.PHONY: run dry-run syntax help
+.PHONY: run dry-run syntax
 
-help: ## Show available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
-
-run: ## Apply the playbook
+run:
 	$(ANSIBLE_PLAYBOOK)
 
-dry-run: ## Show what would change without applying
+dry-run:
 	$(ANSIBLE_PLAYBOOK) --check --diff
 
-syntax: ## Validate playbook syntax
+syntax:
 	ansible-playbook --syntax-check $(PLAYBOOK)
