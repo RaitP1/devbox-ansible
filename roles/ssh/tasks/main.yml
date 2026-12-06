@@ -32,3 +32,15 @@
     name: github.com
     key: "github.com {{ item }}"
   loop: "{{ github_meta.json.ssh_keys }}"
+
+# The base role authorizes the GitHub keys, so key login works before passwords turn off.
+- name: Allow SSH login with keys only
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/keys-only.conf
+    mode: "0644"
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+    validate: sshd -t -f %s
+  notify: Reload SSH
