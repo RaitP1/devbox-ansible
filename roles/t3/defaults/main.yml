@@ -1,3 +1,31 @@
 t3_bin: "{{ home_dir }}/.local/bin/t3"
 t3_settings_file: "{{ home_dir }}/.t3/userdata/settings.json"
 t3_writing_instructions_file: "{{ home_dir }}/.aiglobal/home/t3code/source-control-writing.md"
+
+t3_settings:
+  defaultModelSelection:
+    instanceId: claudeAgent
+    model: claude-opus-5-5
+    options:
+      - { id: effort, value: high }
+  fallbackModelSelection:
+    instanceId: claudeAgent
+    model: claude-fable-5-2
+    options:
+      - { id: effort, value: high }
+  textGenerationModelSelection:
+    instanceId: claudeAgent
+    model: claude-haiku-5-5
+  storageCleanup:
+    worktreeAfterDays: 8
+    worktreeSettledAfterDays: 8
+    worktreeOnMerge: true
+    worktreeOnDelete: true
+  defaultThreadEnvMode: worktree
+  addProjectBaseDirectory: ~/dev/
+  branchNamePrefix: rait
+  removeAgentCreditsOnMerge: true
+  idleCompaction: onReturn
+  sourceControlWritingStyle:
+    mode: custom
+    customInstructions: "{{ lookup('file', t3_writing_instructions_file) }}"

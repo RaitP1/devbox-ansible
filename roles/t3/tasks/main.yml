@@ -32,15 +32,11 @@
   register: t3_settings_raw
   failed_when: false
 
-- name: Write commit and pull request instructions into T3 Code
+- name: Write settings into T3 Code
   vars:
-    t3_settings: "{{ t3_settings_raw.content | default('{}' | b64encode) | b64decode | from_json }}"
-    t3_writing_style:
-      sourceControlWritingStyle:
-        mode: custom
-        customInstructions: "{{ lookup('file', t3_writing_instructions_file) }}"
+    t3_current_settings: "{{ t3_settings_raw.content | default('{}' | b64encode) | b64decode | from_json }}"
   ansible.builtin.copy:
     dest: "{{ t3_settings_file }}"
     content: |
-      {{ t3_settings | combine(t3_writing_style, recursive=true) | to_nice_json(indent=2, sort_keys=false, ensure_ascii=false) }}
+      {{ t3_current_settings | combine(t3_settings, recursive=true) | to_nice_json(indent=2, sort_keys=false, ensure_ascii=false) }}
     mode: "0600"
