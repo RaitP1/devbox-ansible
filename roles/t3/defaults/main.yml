@@ -1,1 +1,3 @@
-t3_bin: "{{ lookup('env', 'HOME') }}/.local/bin/t3"
+t3_bin: "{{ home_dir }}/.local/bin/t3"
+t3_settings_file: "{{ home_dir }}/.t3/userdata/settings.json"
+t3_writing_instructions_file: "{{ home_dir }}/.aiglobal/home/t3code/source-control-writing.md"

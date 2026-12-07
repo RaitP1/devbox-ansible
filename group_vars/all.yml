@@ -1,1 +1,2 @@
 github_user: RaitP1
+home_dir: "{{ lookup('env', 'HOME') }}"

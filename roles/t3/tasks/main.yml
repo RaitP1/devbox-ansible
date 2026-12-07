@@ -25,3 +25,22 @@
   ansible.builtin.lineinfile:
     path: ~/.bashrc
     line: 'export PATH="$PATH:$HOME/.local/bin"'
+
+- name: Read T3 Code settings
+  ansible.builtin.slurp:
+    src: "{{ t3_settings_file }}"
+  register: t3_settings_raw
+  failed_when: false
+
+- name: Write commit and pull request instructions into T3 Code
+  vars:
+    t3_settings: "{{ t3_settings_raw.content | default('{}' | b64encode) | b64decode | from_json }}"
+    t3_writing_style:
+      sourceControlWritingStyle:
+        mode: custom
+        customInstructions: "{{ lookup('file', t3_writing_instructions_file) }}"
+  ansible.builtin.copy:
+    dest: "{{ t3_settings_file }}"
+    content: |
+      {{ t3_settings | combine(t3_writing_style, recursive=true) | to_nice_json(indent=2, sort_keys=false, ensure_ascii=false) }}
+    mode: "0600"

@@ -1,7 +1,7 @@
-aiglobal_dir: "{{ lookup('env', 'HOME') }}/.aiglobal"
+aiglobal_dir: "{{ home_dir }}/.aiglobal"
 aiglobal_profile: devbox
 rulesync_version: 43.12.0
 aiglobal_secret_env:
   - EXA_API_KEY
   - FIRECRAWL_API_KEY
-aiglobal_secret_env_file: "{{ lookup('env', 'HOME') }}/.config/aiglobal/secrets.env"
+aiglobal_secret_env_file: "{{ home_dir }}/.config/aiglobal/secrets.env"
