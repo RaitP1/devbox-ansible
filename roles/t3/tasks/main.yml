@@ -3,6 +3,13 @@
   args:
     creates: "{{ t3_bin }}"
 
+# T3 owns the list of libraries and fonts, and the AppArmor profile where a host needs one.
+- name: Install what the T3 Code browser needs
+  become: true
+  ansible.builtin.command:
+    argv: ["{{ t3_bin }}", browser, setup, --base-dir, "{{ home_dir }}/.t3"]
+  changed_when: false
+
 - name: Keep user services alive after logout
   become: true
   ansible.builtin.command:
