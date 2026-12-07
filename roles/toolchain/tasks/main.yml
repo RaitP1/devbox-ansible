@@ -1,0 +1,21 @@
+- name: Install the JDK and Docker
+  ansible.builtin.apt:
+    name:
+      - openjdk-25-jdk-headless
+      - docker.io
+      - docker-compose
+    state: present
+
+- name: Let {{ devbox_user }} use Docker without sudo
+  ansible.builtin.user:
+    name: "{{ devbox_user }}"
+    groups: docker
+    append: true
+
+- name: Install pnpm
+  become: false
+  ansible.builtin.shell: curl -fsSL https://get.pnpm.io/install.sh | sh -
+  args:
+    creates: "{{ home_dir }}/.local/share/pnpm/bin/pnpm"
+  environment:
+    PNPM_VERSION: "12"
