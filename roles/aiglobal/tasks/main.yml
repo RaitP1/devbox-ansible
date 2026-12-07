@@ -61,17 +61,20 @@
         state: directory
         mode: "0700"
 
+    # systemd EnvironmentFile does not read `export` lines, so bash loads the file with `set -a`.
     - name: Write MCP API keys
       ansible.builtin.copy:
         dest: "{{ aiglobal_secret_env_file }}"
         mode: "0600"
         content: |
           {% for result in secret_env.results %}
-          export {{ result.item }}={{ result.stdout | trim | quote }}
+          {{ result.item }}={{ result.stdout | trim | quote }}
           {% endfor %}
       no_log: true
+      notify: Restart T3 Code
 
     - name: Load MCP API keys in bash
       ansible.builtin.lineinfile:
         path: ~/.bashrc
-        line: "[ -f {{ aiglobal_secret_env_file }} ] && . {{ aiglobal_secret_env_file }}"
+        regexp: "{{ aiglobal_secret_env_file | regex_escape }}"
+        line: "[ -f {{ aiglobal_secret_env_file }} ] && { set -a; . {{ aiglobal_secret_env_file }}; set +a; }"

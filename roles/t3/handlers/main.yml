@@ -1,0 +1,6 @@
+- name: Restart T3 Code
+  ansible.builtin.systemd_service:
+    name: t3code.service
+    scope: user
+    daemon_reload: true
+    state: restarted

@@ -9,6 +9,21 @@
     argv: [loginctl, enable-linger, "{{ devbox_user }}"]
     creates: "/var/lib/systemd/linger/{{ devbox_user }}"
 
+- name: Create T3 Code service drop-in directory
+  ansible.builtin.file:
+    path: ~/.config/systemd/user/t3code.service.d
+    state: directory
+    mode: "0755"
+
+- name: Give T3 Code the MCP API keys
+  ansible.builtin.copy:
+    dest: ~/.config/systemd/user/t3code.service.d/secrets.conf
+    mode: "0644"
+    content: |
+      [Service]
+      EnvironmentFile=-{{ aiglobal_secret_env_file }}
+  notify: Restart T3 Code
+
 - name: Check T3 Code service
   ansible.builtin.command: systemctl --user is-active t3code.service
   register: t3_service
